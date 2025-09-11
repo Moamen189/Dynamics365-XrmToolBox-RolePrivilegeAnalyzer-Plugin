@@ -44,35 +44,45 @@
             // 
             // btnLoad
             // 
-            this.btnLoad.Location = new System.Drawing.Point(10, 10);
-            this.btnLoad.Size = new System.Drawing.Size(120, 30);
+            this.btnLoad.Location = new System.Drawing.Point(693, 14);
+            this.btnLoad.Name = "btnLoad";
+            this.btnLoad.Size = new System.Drawing.Size(124, 30);
+            this.btnLoad.TabIndex = 0;
             this.btnLoad.Text = "Load";
             this.btnLoad.Click += new System.EventHandler(this.btnLoad_Click);
             // 
             // btnExport
             // 
-            this.btnExport.Location = new System.Drawing.Point(140, 10);
-            this.btnExport.Size = new System.Drawing.Size(120, 30);
+            this.btnExport.Location = new System.Drawing.Point(1458, 14);
+            this.btnExport.Name = "btnExport";
+            this.btnExport.Size = new System.Drawing.Size(116, 30);
+            this.btnExport.TabIndex = 1;
             this.btnExport.Text = "Export to Excel";
             this.btnExport.Click += new System.EventHandler(this.btnExport_Click);
             // 
             // txtSearch
             // 
-            this.txtSearch.Location = new System.Drawing.Point(270, 15);
-            this.txtSearch.Size = new System.Drawing.Size(200, 22);
+            this.txtSearch.Location = new System.Drawing.Point(837, 20);
+            this.txtSearch.Name = "txtSearch";
+            this.txtSearch.Size = new System.Drawing.Size(420, 20);
+            this.txtSearch.TabIndex = 2;
             // 
             // btnSearch
             // 
-            this.btnSearch.Location = new System.Drawing.Point(480, 10);
-            this.btnSearch.Size = new System.Drawing.Size(80, 30);
+            this.btnSearch.Location = new System.Drawing.Point(1263, 14);
+            this.btnSearch.Name = "btnSearch";
+            this.btnSearch.Size = new System.Drawing.Size(99, 30);
+            this.btnSearch.TabIndex = 3;
             this.btnSearch.Text = "Search";
             this.btnSearch.Click += new System.EventHandler(this.btnSearch_Click);
             // 
             // dataGridView1
             // 
-            this.dataGridView1.Location = new System.Drawing.Point(10, 50);
-            this.dataGridView1.Size = new System.Drawing.Size(760, 400);
             this.dataGridView1.AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.Fill;
+            this.dataGridView1.Location = new System.Drawing.Point(10, 50);
+            this.dataGridView1.Name = "dataGridView1";
+            this.dataGridView1.Size = new System.Drawing.Size(2430, 1119);
+            this.dataGridView1.TabIndex = 4;
             // 
             // RolePrivilegeAnalyzerPlugin
             // 
@@ -81,11 +91,12 @@
             this.Controls.Add(this.txtSearch);
             this.Controls.Add(this.btnSearch);
             this.Controls.Add(this.dataGridView1);
-            this.Size = new System.Drawing.Size(800, 480);
             this.Name = "RolePrivilegeAnalyzerPlugin";
+            this.Size = new System.Drawing.Size(2502, 1228);
             ((System.ComponentModel.ISupportInitialize)(this.dataGridView1)).EndInit();
             this.ResumeLayout(false);
             this.PerformLayout();
+
         }
 
         #endregion

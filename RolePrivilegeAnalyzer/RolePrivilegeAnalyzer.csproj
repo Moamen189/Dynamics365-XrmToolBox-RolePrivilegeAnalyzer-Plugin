@@ -265,6 +265,11 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="ExportHelper.cs" />
+    <Compile Include="Properties\Resources.Designer.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>Resources.resx</DependentUpon>
+    </Compile>
     <Compile Include="RolePrivilegeAnalyzer.cs" />
     <Compile Include="RolePrivilegeAnalyzerPlugin.cs">
       <SubType>UserControl</SubType>
@@ -279,6 +284,15 @@
   <ItemGroup>
     <None Include="app.config" />
     <None Include="packages.config" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Properties\Resources.resx">
+      <Generator>ResXFileCodeGenerator</Generator>
+      <LastGenOutput>Resources.Designer.cs</LastGenOutput>
+    </EmbeddedResource>
+    <EmbeddedResource Include="RolePrivilegeAnalyzerPlugin.resx">
+      <DependentUpon>RolePrivilegeAnalyzerPlugin.cs</DependentUpon>
+    </EmbeddedResource>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
   <PropertyGroup>
