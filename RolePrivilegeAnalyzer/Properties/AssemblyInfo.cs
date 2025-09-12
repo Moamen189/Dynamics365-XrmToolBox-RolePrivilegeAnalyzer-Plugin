@@ -8,9 +8,9 @@ using System.Runtime.InteropServices;
 [assembly: AssemblyTitle("RolePrivilegeAnalyzer")]
 [assembly: AssemblyDescription("")]
 [assembly: AssemblyConfiguration("")]
-[assembly: AssemblyCompany("LinkDev")]
+[assembly: AssemblyCompany("Moamen Ashraf")]
 [assembly: AssemblyProduct("RolePrivilegeAnalyzer")]
-[assembly: AssemblyCopyright("Copyright © LinkDev 2025")]
+[assembly: AssemblyCopyright("Copyright © Moamen Ashraf 2025")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]
 
