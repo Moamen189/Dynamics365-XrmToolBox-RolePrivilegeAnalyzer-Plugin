@@ -1,19 +1,19 @@
 ﻿using Microsoft.Xrm.Sdk;
-using Microsoft.Xrm.Sdk.Query;
 using Microsoft.Xrm.Sdk.Messages;
 using Microsoft.Xrm.Sdk.Metadata;
+using Microsoft.Xrm.Sdk.Query;
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace RolePrivilegeAnalyzer
 {
     public class RolePrivilegeService
     {
         private readonly IOrganizationService _service;
-
-        
-        private static Dictionary<int, string> _customEntitiesCache;
+        private static Dictionary<Guid, string> _privilegeCache; // cached privileges
 
         public RolePrivilegeService(IOrganizationService service)
         {
@@ -22,55 +22,30 @@ namespace RolePrivilegeAnalyzer
 
         public List<RolePrivilegeMatrix> LoadRolesAndPrivileges()
         {
-            // 1) Get only developer-created roles (solutionid = Guid.Empty)
+            // Step 1: Get only unmanaged roles
             var roles = RetrieveAll("role", new ColumnSet("roleid", "name", "solutionid"))
-                .Where(r => r.GetAttributeValue<Guid>("solutionid") == Guid.Empty)
+                //.Where(r => r.GetAttributeValue<Guid?>("solutionid") == Guid.Empty) // unmanaged only
                 .ToList();
 
-            // 2) Get privileges with objecttypecode
-            var privilegesAll = RetrieveAll("privilege", new ColumnSet("privilegeid", "name", "objecttypecode"));
-
-            // 3) Get custom entities (with caching)
-            if (_customEntitiesCache == null)
-            {
-                var metaReq = new RetrieveAllEntitiesRequest
-                {
-                    EntityFilters = EntityFilters.Entity,
-                    RetrieveAsIfPublished = true
-                };
-                var metaResp = (RetrieveAllEntitiesResponse)_service.Execute(metaReq);
-
-                _customEntitiesCache = metaResp.EntityMetadata
-                    .Where(e => e.IsCustomEntity == true && e.ObjectTypeCode.HasValue)
-                    .ToDictionary(e => e.ObjectTypeCode.Value, e => e.LogicalName);
-            }
-
-            // 4) Filter privileges → keep only for custom entities
-            var privilegeDict = privilegesAll
-                .Where(p =>
-                {
-                    var otc = p.GetAttributeValue<int?>("objecttypecode");
-                    return otc.HasValue && _customEntitiesCache.ContainsKey(otc.Value);
-                })
-                .ToDictionary(
-                    p => p.Id,
-                    p => p.GetAttributeValue<string>("name")
-                );
-
-            // 5) Get role-privileges mapping
+            // Step 2: Load role-privileges mapping (all)
             var allRolePrivileges = RetrieveAll("roleprivileges",
                 new ColumnSet("roleid", "privilegedepthmask", "privilegeid"));
 
             var rolePrivilegeLookup = allRolePrivileges
                 .GroupBy(rp => rp.GetAttributeValue<Guid>("roleid"))
-                .ToDictionary(
-                    g => g.Key,
-                    g => g.ToList()
-                );
+                .ToDictionary(g => g.Key, g => g.ToList());
 
-            // 6) Build result matrix
-            var data = new List<RolePrivilegeMatrix>();
-            foreach (var role in roles)
+            // Step 3: Build privilege dictionary cache once
+            if (_privilegeCache == null)
+            {
+                _privilegeCache = BuildPrivilegeDictionary();
+            }
+
+            // Step 4: Thread-safe list
+            var data = new ConcurrentBag<RolePrivilegeMatrix>();
+
+            // Step 5: Parallel processing for performance
+            Parallel.ForEach(roles, role =>
             {
                 var roleId = role.Id;
                 var roleName = role.GetAttributeValue<string>("name");
@@ -83,10 +58,10 @@ namespace RolePrivilegeAnalyzer
                         var privilegeId = rp.GetAttributeValue<Guid>("privilegeid");
                         var depthMask = rp.GetAttributeValue<int>("privilegedepthmask");
 
-                        if (!privilegeDict.ContainsKey(privilegeId))
-                            continue; // ignore OOB privileges
+                        string privilegeName = _privilegeCache.ContainsKey(privilegeId)
+                            ? _privilegeCache[privilegeId]
+                            : privilegeId.ToString();
 
-                        string privilegeName = privilegeDict[privilegeId];
                         privilegesDict[privilegeName] = MapDepthMask(depthMask);
                     }
                 }
@@ -96,31 +71,44 @@ namespace RolePrivilegeAnalyzer
                     RoleName = roleName,
                     Privileges = privilegesDict
                 });
+            });
+
+            return data.ToList();
+        }
+
+        private Dictionary<Guid, string> BuildPrivilegeDictionary()
+        {
+            var dict = new Dictionary<Guid, string>();
+            var req = new RetrieveAllEntitiesRequest
+            {
+                EntityFilters = EntityFilters.Privileges,
+                RetrieveAsIfPublished = true
+            };
+            var resp = (RetrieveAllEntitiesResponse)_service.Execute(req);
+
+            foreach (var entity in resp.EntityMetadata.Where(e => e.IsCustomEntity == true))
+            {
+                foreach (var priv in entity.Privileges)
+                {
+                    dict[priv.PrivilegeId] = $"{entity.LogicalName}.{priv.Name}";
+                }
             }
 
-            return data;
+            return dict;
         }
 
         private string MapDepthMask(int depthMask)
         {
             switch (depthMask)
             {
-                case 1:
-                    return "User";
-                case 2:
-                    return "Business Unit";
-                case 4:
-                    return "Child BU";
-                case 8:
-                    return "Organization";
-                default:
-                    return "None";
+                case 1: return "User";
+                case 2: return "Business Unit";
+                case 4: return "Child BU";
+                case 8: return "Organization";
+                default: return "None";
             }
         }
 
-        /// <summary>
-        /// Helper: Retrieve all records with paging support
-        /// </summary>
         private List<Entity> RetrieveAll(string entityName, ColumnSet columnSet)
         {
             var result = new List<Entity>();
@@ -129,7 +117,7 @@ namespace RolePrivilegeAnalyzer
                 ColumnSet = columnSet,
                 PageInfo = new PagingInfo
                 {
-                    Count = 100,
+                    Count = 5000,
                     PageNumber = 1
                 }
             };
@@ -139,8 +127,7 @@ namespace RolePrivilegeAnalyzer
                 var resp = _service.RetrieveMultiple(qe);
                 result.AddRange(resp.Entities);
 
-                if (!resp.MoreRecords)
-                    break;
+                if (!resp.MoreRecords) break;
 
                 qe.PageInfo.PageNumber++;
                 qe.PageInfo.PagingCookie = resp.PagingCookie;

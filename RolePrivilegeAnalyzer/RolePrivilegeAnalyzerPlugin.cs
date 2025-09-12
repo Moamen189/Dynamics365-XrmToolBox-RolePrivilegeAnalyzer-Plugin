@@ -32,15 +32,23 @@ namespace RolePrivilegeAnalyzer
                 {
                     if (args.Error != null)
                     {
-                        MessageBox.Show(args.Error.Message);
+                        MessageBox.Show("[ERROR] " + args.Error.Message);
                         return;
                     }
 
                     matrixData = (List<RolePrivilegeMatrix>)args.Result;
+
+                    if (matrixData == null || !matrixData.Any())
+                    {
+                        MessageBox.Show("[WARNING] No data returned from LoadRolesAndPrivileges()");
+                        return;
+                    }
+
                     DisplayMatrix(matrixData);
                 }
             });
         }
+
 
         private void DisplayMatrix(List<RolePrivilegeMatrix> matrixData)
         {
